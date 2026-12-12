@@ -1,0 +1,9 @@
+[project]
+name = "eurostudy-futureeval-bot"
+version = "1.0.0"
+description = "Calibrated anti-herding ensemble forecasting bot with live Polymarket/Kalshi priors for Metaculus FutureEval & MiniBench."
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0.0",
+    "scipy>=1.14.0",
+]

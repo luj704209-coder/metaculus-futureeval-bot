@@ -1,0 +1,49 @@
+name: Forecast on Metaculus FutureEval & MiniBench
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Tournament mode (tournament | market_pulse | test_questions)"
+        default: "tournament"
+      publish:
+        description: "Publish forecasts to Metaculus"
+        default: "true"
+  schedule:
+    - cron: "7,27,47 * * * *"
+    - cron: "15 12 * * *"
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install numpy scipy
+      - name: Run bot
+        env:
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          METACULUS_MODELS: ${{ vars.METACULUS_MODELS }}
+        run: |
+          if [ -z "${{ secrets.METACULUS_TOKEN }}" ]; then
+            echo "METACULUS_TOKEN secret not set yet; skipping live forecast run cleanly."
+            exit 0
+          fi
+          TARGET_MODE="${{ inputs.mode || 'tournament' }}"
+          if [ "${{ github.event.schedule }}" = "15 12 * * *" ]; then
+            TARGET_MODE="market_pulse"
+          fi
+          if [ "${{ inputs.publish || 'true' }}" = "true" ]; then
+            python src/main.py --mode "$TARGET_MODE" --publish --max-questions 12
+          else
+            python src/main.py --mode "$TARGET_MODE" --max-questions 12
+          fi
